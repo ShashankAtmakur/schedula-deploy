@@ -1,0 +1,427 @@
+// Prisma schema converted from the SQL DDL backup. Models map to the existing
+// tables and columns in your Postgres database. Field names are idiomatic for
+// Prisma (camelCase) and map to the original column names with @map where
+// necessary. The @@map on each model sets the actual table name.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int       @id @default(autoincrement()) @map("user_id")
+  mobileNumber String?   @unique @map("mobile_number")
+  name         String?   @map("name")
+  email        String?   @map("email")
+  passwordHash String?   @map("password_hash")
+  role         String?   @map("role")
+  createdAt    DateTime? @map("created_at")
+  updatedAt    DateTime? @map("updated_at")
+  isActive     Boolean?  @map("is_active")
+
+  patients                Patient[]
+  familyMembers           FamilyMember[]
+  doctors                 Doctor[]
+  payments                Payment[]
+  feedbacks               Feedback[]
+  appointmentReminders    AppointmentReminder[]
+  patientReengagements    PatientReengagement[]
+  supportTickets          SupportTicket[]
+  copatientCollaborations CopatientCollaboration[]
+  googleReviews           GoogleReview[]
+  notifications           Notification[]
+  otps                    Otp[]
+  reviewedVerificationTokens VerificationToken[]
+
+  @@map("User")
+}
+
+model Patient {
+  id             Int       @id @default(autoincrement()) @map("patient_id")
+  userId         Int?      @map("user_id")
+  name           String?   @map("name")
+  age            Int?      @map("age")
+  sex            String?   @map("sex")
+  weight         Float?    @map("weight")
+  bloodGroup     String?   @map("blood_group")
+  medicalHistory String?   @map("medical_history")
+  createdAt      DateTime? @map("created_at")
+  updatedAt      DateTime? @map("updated_at")
+
+  user           User?           @relation(fields: [userId], references: [id])
+  appointments   Appointment[]
+  patientChats   PatientChat[]
+  medicalRecords MedicalRecord[]
+
+  @@map("Patient")
+}
+
+model FamilyMember {
+  id           Int       @id @default(autoincrement()) @map("family_member_id")
+  userId       Int?      @map("user_id")
+  name         String?   @map("name")
+  age          Int?      @map("age")
+  sex          String?   @map("sex")
+  relationship String?   @map("relationship")
+  createdAt    DateTime? @map("created_at")
+
+  user                 User?                 @relation(fields: [userId], references: [id])
+  appointments         Appointment[]         @relation("FamilyMemberAppointments")
+  patientReengagements PatientReengagement[]
+
+  @@map("FamilyMember")
+}
+
+model Doctor {
+  id                 Int       @id @default(autoincrement()) @map("doctor_id")
+  userId             Int?      @map("user_id")
+  name               String?   @map("name")
+  specialization     String?   @map("specialization")
+  experienceYears    Int?      @map("experience_years")
+  qualifications     String?   @map("qualifications")
+  accolades          String?   @map("accolades")
+  registrationNumber String?   @map("registration_number")
+  consultationFee    Float?    @map("consultation_fee")
+  rating             Float?    @map("rating")
+  totalReviews       Int?      @map("total_reviews")
+  isVerified         Boolean?  @map("is_verified")
+  createdAt          DateTime? @map("created_at")
+  updatedAt          DateTime? @map("updated_at")
+
+  user                    User?                    @relation(fields: [userId], references: [id])
+  services                DoctorServices[]
+  availabilities          DoctorAvailability[]
+  appointments            Appointment[]
+  patientChats            PatientChat[]
+  feedbacks               Feedback[]
+  copatientCollaborations CopatientCollaboration[]
+  googleReviews           GoogleReview[]
+  verificationTokens      VerificationToken[]
+
+  @@map("Doctor")
+}
+
+model DoctorServices {
+  id          Int       @id @default(autoincrement()) @map("service_id")
+  doctorId    Int?      @map("doctor_id")
+  serviceName String?   @map("service_name")
+  description String?   @map("description")
+  createdAt   DateTime? @map("created_at")
+
+  doctor Doctor? @relation(fields: [doctorId], references: [id])
+
+  @@map("DoctorServices")
+}
+
+model DoctorAvailability {
+  id           Int       @id @default(autoincrement()) @map("availability_id")
+  doctorId     Int?      @map("doctor_id")
+  dayOfWeek    String?   @map("day_of_week")
+  startTime    String?   @map("start_time")
+  endTime      String?   @map("end_time")
+  slotDuration Int?      @map("slot_duration")
+  isActive     Boolean?  @map("is_active")
+  createdAt    DateTime? @map("created_at")
+  updatedAt    DateTime? @map("updated_at")
+
+  doctor Doctor? @relation(fields: [doctorId], references: [id])
+
+  @@map("DoctorAvailability")
+}
+
+model Appointment {
+  id                Int       @id @default(autoincrement()) @map("appointment_id")
+  patientId         Int?      @map("patient_id")
+  doctorId          Int?      @map("doctor_id")
+  familyMemberId    Int?      @map("family_member_id")
+  appointmentDate   DateTime? @map("appointment_date")
+  appointmentTime   String?   @map("appointment_time")
+  tokenNumber       Int?      @map("token_number")
+  consultingType    String?   @map("consulting_type")
+  status            String?   @map("status")
+  bookedVia         String?   @map("booked_via")
+  ivrAppId          String?   @map("ivr_app_id")
+  isAddedToCalendar Boolean?  @map("is_added_to_calendar")
+  createdAt         DateTime? @map("created_at")
+  updatedAt         DateTime? @map("updated_at")
+  cancelledAt       DateTime? @map("cancelled_at")
+  rescheduledAt     DateTime? @map("rescheduled_at")
+
+  patient      Patient?      @relation(fields: [patientId], references: [id])
+  doctor       Doctor?       @relation(fields: [doctorId], references: [id])
+  familyMember FamilyMember? @relation("FamilyMemberAppointments", fields: [familyMemberId], references: [id])
+
+  patientDetails         PatientDetails[]
+  payments               Payment[]
+  feedbacks              Feedback[]
+  appointmentReminders   AppointmentReminder[]
+  appointmentReschedules AppointmentReschedule[]
+  liveTrackings          LiveTracking[]
+  patientChats           PatientChat[]
+  patientReengagements   PatientReengagement[]
+  googleReviews          GoogleReview[]
+  medicalRecords         MedicalRecord[]
+
+  @@map("Appointment")
+}
+
+model PatientDetails {
+  id            Int       @id @default(autoincrement()) @map("patient_detail_id")
+  appointmentId Int?      @map("appointment_id")
+  name          String?   @map("name")
+  age           Int?      @map("age")
+  sex           String?   @map("sex")
+  weight        Float?    @map("weight")
+  complaint     String?   @map("complaint")
+  visitType     String?   @map("visit_type")
+  hasReport     Boolean?  @map("has_report")
+  createdAt     DateTime? @map("created_at")
+  updatedAt     DateTime? @map("updated_at")
+
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+
+  @@map("PatientDetails")
+}
+
+model Payment {
+  id            Int       @id @default(autoincrement()) @map("payment_id")
+  appointmentId Int?      @map("appointment_id")
+  userId        Int?      @map("user_id")
+  amount        Float?    @map("amount")
+  paymentMethod String?   @map("payment_method")
+  paymentStatus String?   @map("payment_status")
+  transactionId String?   @map("transaction_id")
+  paymentDate   DateTime? @map("payment_date")
+  refundDate    DateTime? @map("refund_date")
+  refundReason  String?   @map("refund_reason")
+  createdAt     DateTime? @map("created_at")
+  updatedAt     DateTime? @map("updated_at")
+
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+  user        User?        @relation(fields: [userId], references: [id])
+
+  @@map("Payment")
+}
+
+model Feedback {
+  id                         Int       @id @default(autoincrement()) @map("feedback_id")
+  appointmentId              Int?      @map("appointment_id")
+  userId                     Int?      @map("user_id")
+  doctorId                   Int?      @map("doctor_id")
+  consultingRating           Int?      @map("consulting_rating")
+  consultingFeedbackText     String?   @map("consulting_feedback_text")
+  hospitalClinicRating       Int?      @map("hospital_clinic_rating")
+  hospitalClinicFeedbackText String?   @map("hospital_clinic_feedback_text")
+  waitingTimeRating          Int?      @map("waiting_time_rating")
+  createdAt                  DateTime? @map("created_at")
+
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+  user        User?        @relation(fields: [userId], references: [id])
+  doctor      Doctor?      @relation(fields: [doctorId], references: [id])
+
+  @@map("Feedback")
+}
+
+model AppointmentReminder {
+  id              Int       @id @default(autoincrement()) @map("reminder_id")
+  appointmentId   Int?      @map("appointment_id")
+  userId          Int?      @map("user_id")
+  reminderType    String?   @map("reminder_type")
+  reminderMessage String?   @map("reminder_message")
+  sentAt          DateTime? @map("sent_at")
+  isSent          Boolean?  @map("is_sent")
+  createdAt       DateTime? @map("created_at")
+
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+  user        User?        @relation(fields: [userId], references: [id])
+
+  @@map("AppointmentReminder")
+}
+
+model AppointmentReschedule {
+  id               Int       @id @default(autoincrement()) @map("reschedule_id")
+  appointmentId    Int?      @map("appointment_id")
+  oldDate          DateTime? @map("old_date")
+  oldTime          String?   @map("old_time")
+  newDate          DateTime? @map("new_date")
+  newTime          String?   @map("new_time")
+  rescheduleReason String?   @map("reschedule_reason")
+  rescheduledBy    String?   @map("rescheduled_by")
+  createdAt        DateTime? @map("created_at")
+
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+
+  @@map("AppointmentReschedule")
+}
+
+model LiveTracking {
+  id                     Int       @id @default(autoincrement()) @map("tracking_id")
+  appointmentId          Int?      @map("appointment_id")
+  currentPatientCount    Int?      @map("current_patient_count")
+  expectedConsultingTime String?   @map("expected_consulting_time")
+  queuePosition          Int?      @map("queue_position")
+  updatedAt              DateTime? @map("updated_at")
+
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+
+  @@map("LiveTracking")
+}
+
+model PatientChat {
+  id            Int       @id @default(autoincrement()) @map("chat_id")
+  appointmentId Int?      @map("appointment_id")
+  patientId     Int?      @map("patient_id")
+  doctorId      Int?      @map("doctor_id")
+  messageText   String?   @map("message_text")
+  senderType    String?   @map("sender_type")
+  sentAt        DateTime? @map("sent_at")
+  isRead        Boolean?  @map("is_read")
+
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+  patient     Patient?     @relation(fields: [patientId], references: [id])
+  doctor      Doctor?      @relation(fields: [doctorId], references: [id])
+
+  @@map("PatientChat")
+}
+
+model PatientReengagement {
+  id              Int       @id @default(autoincrement()) @map("reengagement_id")
+  appointmentId   Int?      @map("appointment_id")
+  userId          Int?      @map("user_id")
+  familyMemberId  Int?      @map("family_member_id")
+  feedbackStatus  String?   @map("feedback_status")
+  followUpMessage String?   @map("follow_up_message")
+  doctorResponse  String?   @map("doctor_response")
+  createdAt       DateTime? @map("created_at")
+  respondedAt     DateTime? @map("responded_at")
+
+  appointment  Appointment?  @relation(fields: [appointmentId], references: [id])
+  user         User?         @relation(fields: [userId], references: [id])
+  familyMember FamilyMember? @relation(fields: [familyMemberId], references: [id])
+
+  @@map("PatientReengagement")
+}
+
+model SupportTicket {
+  id          Int       @id @default(autoincrement()) @map("ticket_id")
+  userId      Int?      @map("user_id")
+  subject     String?   @map("subject")
+  description String?   @map("description")
+  status      String?   @map("status")
+  priority    String?   @map("priority")
+  createdAt   DateTime? @map("created_at")
+  resolvedAt  DateTime? @map("resolved_at")
+  updatedAt   DateTime? @map("updated_at")
+
+  user     User?            @relation(fields: [userId], references: [id])
+  messages SupportMessage[]
+
+  @@map("SupportTicket")
+}
+
+model SupportMessage {
+  id            Int       @id @default(autoincrement()) @map("message_id")
+  ticketId      Int?      @map("ticket_id")
+  senderType    String?   @map("sender_type")
+  messageText   String?   @map("message_text")
+  attachmentUrl String?   @map("attachment_url")
+  sentAt        DateTime? @map("sent_at")
+
+  ticket SupportTicket? @relation(fields: [ticketId], references: [id])
+
+  @@map("SupportMessage")
+}
+
+model CopatientCollaboration {
+  id         Int       @id @default(autoincrement()) @map("collaboration_id")
+  userId     Int?      @map("user_id")
+  doctorId   Int?      @map("doctor_id")
+  groupName  String?   @map("group_name")
+  joinStatus String?   @map("join_status")
+  createdAt  DateTime? @map("created_at")
+
+  user   User?   @relation(fields: [userId], references: [id])
+  doctor Doctor? @relation(fields: [doctorId], references: [id])
+
+  @@map("CopatientCollaboration")
+}
+
+model GoogleReview {
+  id                    Int       @id @default(autoincrement()) @map("review_id")
+  userId                Int?      @map("user_id")
+  doctorId              Int?      @map("doctor_id")
+  appointmentId         Int?      @map("appointment_id")
+  reviewRequestedAt     DateTime? @map("review_requested_at")
+  reviewStatus          String?   @map("review_status")
+  googleBusinessPageUrl String?   @map("google_business_page_url")
+
+  user        User?        @relation(fields: [userId], references: [id])
+  doctor      Doctor?      @relation(fields: [doctorId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+
+  @@map("GoogleReview")
+}
+
+model MedicalRecord {
+  id            Int       @id @default(autoincrement()) @map("record_id")
+  patientId     Int?      @map("patient_id")
+  appointmentId Int?      @map("appointment_id")
+  recordType    String?   @map("record_type")
+  fileUrl       String?   @map("file_url")
+  description   String?   @map("description")
+  uploadedAt    DateTime? @map("uploaded_at")
+  createdAt     DateTime? @map("created_at")
+
+  patient     Patient?     @relation(fields: [patientId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+
+  @@map("MedicalRecord")
+}
+
+model Notification {
+  id               Int       @id @default(autoincrement()) @map("notification_id")
+  userId           Int?      @map("user_id")
+  notificationType String?   @map("notification_type")
+  title            String?   @map("title")
+  message          String?   @map("message")
+  isRead           Boolean?  @map("is_read")
+  sentAt           DateTime? @map("sent_at")
+  readAt           DateTime? @map("read_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@map("Notification")
+}
+
+// Simple OTP table for prototyping email/SMS verification codes.
+model Otp {
+  id        Int      @id @default(autoincrement()) @map("otp_id")
+  userId    Int?     @map("user_id")
+  code      String   @map("code")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@map("Otp")
+}
+
+// Verification tokens for doctor credential approvals.
+model VerificationToken {
+  id         Int      @id @default(autoincrement()) @map("verification_token_id")
+  doctorId   Int      @map("doctor_id")
+  token      String   @map("token")
+  status     String   @map("status")
+  reviewerId Int?     @map("reviewer_id")
+  reviewedAt DateTime? @map("reviewed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  doctor     Doctor   @relation(fields: [doctorId], references: [id])
+  reviewer   User?    @relation(fields: [reviewerId], references: [id])
+
+  @@map("VerificationToken")
+}

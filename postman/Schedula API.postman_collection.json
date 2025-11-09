@@ -1,0 +1,257 @@
+{
+  "info": {
+    "name": "Schedula API - Week1",
+    "_postman_id": "schedula-week1-collection",
+    "description": "Collection to test Week 1 backend flows: signup, signin, OTP, patient/doctor profiles, availability, Google OAuth exchange, and admin verification.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth - Signup (email)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{patientEmail}}\",\n  \"password\": \"Password123!\",\n  \"role\": \"PATIENT\",\n  \"name\": \"Test Patient\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/v1/auth/signup", "host": ["{{baseUrl}}"], "path": ["api","v1","auth","signup"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res?.tokens?.accessToken) { pm.environment.set('accessToken', res.tokens.accessToken); pm.environment.set('refreshToken', res.tokens.refreshToken); pm.environment.set('userId', res.user.id); pm.environment.set('userRole', res.user.role); }",
+              "pm.test('Signup succeeded', function(){ pm.response.to.have.status(200) });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth - Signin (email)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+  "body": { "mode": "raw", "raw": "{\n  \"emailOrPhone\": \"{{patientEmail}}\",\n  \"password\": \"Password123!\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/auth/signin", "host": ["{{baseUrl}}"], "path": ["api","v1","auth","signin"] }
+      },
+      "event": [ { "listen": "test", "script": { "exec": [ "const res = pm.response.json(); if (res?.tokens?.accessToken) { pm.environment.set('accessToken', res.tokens.accessToken); pm.environment.set('refreshToken', res.tokens.refreshToken); pm.environment.set('userId', res.user.id); pm.environment.set('userRole', res.user.role); } pm.test('Signin succeeded', function(){ pm.response.to.have.status(200) });" ] } } ]
+    },
+    {
+      "name": "Auth - Signout",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" } ],
+        "url": { "raw": "{{baseUrl}}/api/v1/auth/signout", "host": ["{{baseUrl}}"], "path": ["api","v1","auth","signout"] }
+      }
+    },
+    {
+      "name": "Auth - Send OTP",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{patientEmail}}\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/auth/send-otp", "host": ["{{baseUrl}}"], "path": ["api","v1","auth","send-otp"] }
+      },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('Send OTP ok', () => pm.response.to.have.status(200));" ] } } ]
+    },
+    {
+      "name": "Auth - Verify OTP",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{patientEmail}}\",\n  \"code\": \"{{lastOtp}}\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["api","v1","auth","verify-otp"] }
+      },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('Verify OTP ok', () => pm.response.to.have.status(200));" ] } } ]
+    },
+    {
+      "name": "Auth - Signin (Google ID token)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+  "body": { "mode": "raw", "raw": "{\n  \"oauthProvider\": \"google\",\n  \"oauthToken\": \"{{googleIdToken}}\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/auth/signin", "host": ["{{baseUrl}}"], "path": ["api","v1","auth","signin"] }
+      },
+      "event": [ { "listen": "test", "script": { "exec": [ "const res = pm.response.json(); if (res?.tokens?.accessToken) { pm.environment.set('accessToken', res.tokens.accessToken); pm.environment.set('refreshToken', res.tokens.refreshToken); pm.environment.set('userId', res.user.id); pm.environment.set('userRole', res.user.role); } pm.test('Google signin okay', () => pm.response.to.have.status(200));" ] } } ]
+    },
+    {
+      "name": "Auth - OAuth -> App Token (exchange NextAuth session)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/auth/oauth-token", "host": ["{{baseUrl}}"], "path": ["api","v1","auth","oauth-token"] }
+      },
+      "event": [ { "listen": "test", "script": { "exec": [ "const res = pm.response.json(); if (res?.tokens?.accessToken) { pm.environment.set('accessToken', res.tokens.accessToken); pm.environment.set('refreshToken', res.tokens.refreshToken); pm.environment.set('userId', res.user.id); pm.environment.set('userRole', res.user.role); } pm.test('oauth-token OK or returns 200', () => pm.response.to.have.status(200));" ] } } ]
+    },
+    {
+      "name": "Patient - Upsert Profile",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" } ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test Patient Updated\",\n  \"age\": 30,\n  \"sex\": \"OTHER\",\n  \"medicalHistory\": \"none\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/patients/profile", "host": ["{{baseUrl}}"], "path": ["api","v1","patients","profile"] }
+      },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('Patient upsert OK', () => pm.response.to.have.status(200));" ] } } ]
+    },
+    {
+      "name": "Patient - Get Profile",
+      "request": {
+        "method": "GET",
+        "header": [ { "key": "Authorization", "value": "Bearer {{accessToken}}" } ],
+        "url": { "raw": "{{baseUrl}}/api/v1/patients/profile", "host": ["{{baseUrl}}"], "path": ["api","v1","patients","profile"] }
+      }
+    },
+    {
+      "name": "Doctor - Upsert Profile",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" } ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dr. Test\",\n  \"specialization\": \"Cardiology\",\n  \"experienceYears\": 10,\n  \"qualifications\": \"MBBS, MD\",\n  \"registrationNumber\": \"REG-12345\",\n  \"consultationFee\": 20,\n  \"services\": [\"Consultation\", \"ECG\"]\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/doctors/profile", "host": ["{{baseUrl}}"], "path": ["api","v1","doctors","profile"] }
+      },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('Doctor upsert ok', () => pm.response.to.have.status(200));" ] } } ]
+    },
+    {
+      "name": "Doctor - Get Profile",
+      "request": {
+        "method": "GET",
+        "header": [ { "key": "Authorization", "value": "Bearer {{accessToken}}" } ],
+        "url": { "raw": "{{baseUrl}}/api/v1/doctors/profile", "host": ["{{baseUrl}}"], "path": ["api","v1","doctors","profile"] }
+      }
+    },
+    {
+      "name": "Doctor - Set Availability",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" } ],
+        "body": { "mode": "raw", "raw": "{\n  \"schedules\": [\n    { \"dayOfWeek\": \"MONDAY\", \"startTime\": \"09:00\", \"endTime\": \"12:00\", \"slotDuration\": 30 },\n    { \"dayOfWeek\": \"WEDNESDAY\", \"startTime\": \"14:00\", \"endTime\": \"17:00\", \"slotDuration\": 30 }\n  ]\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/doctors/availability", "host": ["{{baseUrl}}"], "path": ["api","v1","doctors","availability"] }
+      }
+    },
+    {
+      "name": "Doctor - Get Availability",
+      "request": {
+        "method": "GET",
+        "header": [ { "key": "Authorization", "value": "Bearer {{accessToken}}" } ],
+        "url": { "raw": "{{baseUrl}}/api/v1/doctors/availability", "host": ["{{baseUrl}}"], "path": ["api","v1","doctors","availability"] }
+      }
+    },
+    {
+      "name": "Admin - List Verification Requests",
+      "request": {
+        "method": "GET",
+        "header": [ { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" } ],
+        "url": { "raw": "{{baseUrl}}/api/v1/admin/verification-requests", "host": ["{{baseUrl}}"], "path": ["api","v1","admin","verification-requests"] }
+      }
+    },
+    {
+      "name": "Admin - Approve Verification Request",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Authorization", "value": "Bearer {{adminAccessToken}}" } ],
+        "url": { "raw": "{{baseUrl}}/api/v1/admin/verification-requests/{{verificationRequestId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","v1","admin","verification-requests","{{verificationRequestId}}","approve"] }
+      }
+    }
+    ,
+    {
+      "name": "Dev - Impersonation (No Auth)",
+      "item": [
+        {
+          "name": "Dev Patient - Upsert Profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-dev-bypass", "value": "{{DEV_BYPASS_TOKEN}}" },
+              { "key": "x-dev-user-id", "value": "{{DEV_USER_ID_PATIENT}}" },
+              { "key": "x-dev-user-role", "value": "PATIENT" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dev Patient\",\n  \"age\": 28,\n  \"sex\": \"OTHER\",\n  \"medicalHistory\": \"none\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/patients/profile", "host": ["{{baseUrl}}"], "path": ["api","v1","patients","profile"] }
+          },
+          "event": [ { "listen": "test", "script": { "exec": [ "pm.test('Dev patient upsert ok', () => pm.response.to.have.status(200) || pm.response.to.have.status(201));" ] } } ]
+        },
+        {
+          "name": "Dev Patient - Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-dev-bypass", "value": "{{DEV_BYPASS_TOKEN}}" },
+              { "key": "x-dev-user-id", "value": "{{DEV_USER_ID_PATIENT}}" },
+              { "key": "x-dev-user-role", "value": "PATIENT" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/patients/profile", "host": ["{{baseUrl}}"], "path": ["api","v1","patients","profile"] }
+          }
+        },
+        {
+          "name": "Dev Doctor - Upsert Profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-dev-bypass", "value": "{{DEV_BYPASS_TOKEN}}" },
+              { "key": "x-dev-user-id", "value": "{{DEV_USER_ID_DOCTOR}}" },
+              { "key": "x-dev-user-role", "value": "DOCTOR" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dr Dev\",\n  \"specialization\": \"Cardiology\",\n  \"experienceYears\": 5,\n  \"qualifications\": \"MBBS\",\n  \"registrationNumber\": \"DEV-REG-1\",\n  \"consultationFee\": 10,\n  \"services\": [\"Consultation\"]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/doctors/profile", "host": ["{{baseUrl}}"], "path": ["api","v1","doctors","profile"] }
+          },
+          "event": [ { "listen": "test", "script": { "exec": [ "pm.test('Dev doctor upsert ok', () => pm.response.to.have.status(200) || pm.response.to.have.status(201));" ] } } ]
+        },
+        {
+          "name": "Dev Doctor - Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-dev-bypass", "value": "{{DEV_BYPASS_TOKEN}}" },
+              { "key": "x-dev-user-id", "value": "{{DEV_USER_ID_DOCTOR}}" },
+              { "key": "x-dev-user-role", "value": "DOCTOR" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/doctors/profile", "host": ["{{baseUrl}}"], "path": ["api","v1","doctors","profile"] }
+          }
+        },
+        {
+          "name": "Dev Admin - List Verification Requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-dev-bypass", "value": "{{DEV_BYPASS_TOKEN}}" },
+              { "key": "x-dev-user-id", "value": "{{DEV_USER_ID_ADMIN}}" },
+              { "key": "x-dev-user-role", "value": "ADMIN" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/verification-requests", "host": ["{{baseUrl}}"], "path": ["api","v1","admin","verification-requests"] }
+          }
+        },
+        {
+          "name": "Dev Admin - Approve Verification Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-dev-bypass", "value": "{{DEV_BYPASS_TOKEN}}" },
+              { "key": "x-dev-user-id", "value": "{{DEV_USER_ID_ADMIN}}" },
+              { "key": "x-dev-user-role", "value": "ADMIN" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/verification-requests/{{verificationRequestId}}/approve", "host": ["{{baseUrl}}"], "path": ["api","v1","admin","verification-requests","{{verificationRequestId}}","approve"] }
+          }
+        }
+      ]
+    }
+  ],
+  "event": [],
+  "variable": [
+    { "key": "DEV_BYPASS_TOKEN", "value": "dev-bypass-token-1234567890" },
+    { "key": "DEV_USER_ID_PATIENT", "value": "1" },
+    { "key": "DEV_USER_ID_DOCTOR", "value": "2" },
+    { "key": "DEV_USER_ID_ADMIN", "value": "3" },
+    { "key": "DEV_USER_ID_DEFAULT", "value": "1" },
+    { "key": "DEV_USER_ROLE_DEFAULT", "value": "PATIENT" },
+    { "key": "baseUrl", "value": "http://localhost:3000" }
+  ],
+  "folders": []
+}
